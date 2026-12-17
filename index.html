@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة تقييم الأسهم - نظام النقاط الموزون</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: linear-gradient(135deg, #0f172a, #1e1b4b);
+    color: #e2e8f0;
+    margin: 0; padding: 20px; min-height: 100vh;
+  }
+  .container { max-width: 950px; margin: 0 auto; }
+  h1 { text-align: center; color: #38bdf8; font-size: 26px; margin-bottom: 5px; }
+  .subtitle { text-align: center; color: #94a3b8; font-size: 13px; margin-bottom: 20px; }
+
+  .mode-toggle { display: flex; gap: 10px; margin-bottom: 15px; }
+  .mode-toggle button {
+    flex: 1; padding: 12px; border-radius: 8px; border: 2px solid #334155;
+    background: #1e293b; color: #94a3b8; cursor: pointer; font-size: 14px;
+    transition: all 0.2s;
+  }
+  .mode-toggle button.active {
+    background: #1e3a8a; border-color: #3b82f6; color: #93c5fd;
+  }
+
+  .card {
+    background: #1e293b; border-radius: 12px; padding: 18px;
+    margin-bottom: 15px; border: 1px solid #334155;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  }
+  .card h2 {
+    color: #fbbf24; margin: 0 0 12px; font-size: 16px;
+    border-bottom: 1px solid #334155; padding-bottom: 8px;
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 4px; }
+  select, input {
+    width: 100%; padding: 9px; border-radius: 6px;
+    border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-size: 13px;
+  }
+  select:focus, input:focus {
+    outline: none; border-color: #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+  }
+  .btn-calc {
+    width: 100%; padding: 15px;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: white; border: none; border-radius: 10px;
+    font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 5px;
+    transition: all 0.2s;
+  }
+  .btn-calc:hover { transform: translateY(-1px); }
+  .result { display: none; margin-top: 15px; }
+  .result.show { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+  .total-box {
+    text-align: center; padding: 20px; background: #0f172a;
+    border-radius: 10px; margin-bottom: 12px;
+  }
+  .total-score { font-size: 52px; font-weight: bold; color: #38bdf8; line-height: 1; }
+  .total-label { color: #94a3b8; font-size: 14px; }
+
+  .layer-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px; background: #0f172a; border-radius: 6px;
+    margin-bottom: 6px; font-size: 14px;
+  }
+  .layer-row .bar-wrap {
+    flex: 1; margin: 0 12px; height: 6px; background: #334155;
+    border-radius: 3px; overflow: hidden;
+  }
+  .layer-row .bar {
+    height: 100%; background: linear-gradient(90deg, #3b82f6, #38bdf8);
+    border-radius: 3px; transition: width 0.5s ease;
+  }
+  .decision {
+    padding: 18px; border-radius: 10px; text-align: center;
+    font-size: 18px; font-weight: bold; margin-top: 12px; border: 2px solid;
+  }
+  .dec-strong-buy { background: #064e3b; color: #6ee7b7; border-color: #10b981; }
+  .dec-buy { background: #1e3a8a; color: #93c5fd; border-color: #3b82f6; }
+  .dec-hold { background: #78350f; color: #fcd34d; border-color: #f59e0b; }
+  .dec-reduce { background: #7c2d12; color: #fdba74; border-color: #f97316; }
+  .dec-sell { background: #7f1d1d; color: #fca5a5; border-color: #ef4444; }
+  .dec-sub { font-size: 13px; font-weight: normal; margin-top: 6px; opacity: 0.9; }
+
+  .quick-scores { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .quick-scores .score-input { text-align: center; }
+  .quick-scores input { text-align: center; font-size: 20px; font-weight: bold; }
+  .weight-note { text-align: center; color: #94a3b8; font-size: 12px; margin: 10px 0; }
+
+  .presets { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .presets button {
+    padding: 6px 12px; font-size: 12px; border-radius: 6px;
+    border: 1px solid #475569; background: #0f172a; color: #cbd5e1; cursor: pointer;
+  }
+  .presets button:hover { background: #1e293b; border-color: #38bdf8; }
+
+  .disclaimer {
+    font-size: 11px; color: #64748b; text-align: center;
+    margin-top: 20px; padding: 10px; border-top: 1px solid #334155;
+  }
+  .note { font-size: 11px; color: #64748b; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📊 أداة تقييم الأسهم</h1>
+  <p class="subtitle">نظام النقاط الموزون: 40% أساسي + 30% فني + 30% موسمي/سلوكي</p>
+
+  <div class="mode-toggle">
+    <button id="btnQuick" class="active" onclick="switchMode('quick')">⚡ إدخال سريع (النقاط مباشرة)</button>
+    <button id="btnDetail" onclick="switchMode('detail')">🔍 إدخال تفصيلي (المؤشرات)</button>
+  </div>
+
+  <!-- Quick Mode -->
+  <div id="quickPanel">
+    <div class="card">
+      <h2>⚡ إدخال النقاط مباشرة</h2>
+      <div class="presets">
+        <button onclick="loadPreset('COMI')">COMI (6.1)</button>
+        <button onclick="loadPreset('TMGH')">TMGH (4.5)</button>
+        <button onclick="loadPreset('SWDY')">SWDY (4.7)</button>
+        <button onclick="loadPreset('ESRS')">ESRS (3.5)</button>
+      </div>
+      <div class="quick-scores">
+        <div class="score-input">
+          <label>التقييم الأساسي (0-10)</label>
+          <input type="number" id="q1" min="0" max="10" step="0.1" value="6">
+        </div>
+        <div class="score-input">
+          <label>الزخم الفني (0-10)</label>
+          <input type="number" id="q2" min="0" max="10" step="0.1" value="5">
+        </div>
+        <div class="score-input">
+          <label>الموسمية/السلوك (0-10)</label>
+          <input type="number" id="q3" min="0" max="10" step="0.1" value="4">
+        </div>
+      </div>
+      <div class="weight-note">الوزن: 40% أساسي | 30% فني | 30% موسمي</div>
+    </div>
+  </div>
+
+  <!-- Detail Mode -->
+  <div id="detailPanel" style="display:none">
+    <div class="card">
+      <h2>📈 الطبقة 1: التقييم الأساسي</h2>
+      <div class="grid">
+        <div>
+          <label>PEG</label>
+          <select id="peg">
+            <option value="3">أقل من 1 (3 نقاط)</option>
+            <option value="1">بين 1 و 2 (1 نقطة)</option>
+            <option value="0">أعلى من 2 أو غير متوفر (0)</option>
+          </select>
+        </div>
+        <div>
+          <label>P/E مقارنة بالمتوسط التاريخي</label>
+          <select id="pe">
+            <option value="3">أقل بكثير (3 نقاط)</option>
+            <option value="2">قريب (2 نقاط)</option>
+            <option value="1">أعلى قليلاً (1 نقطة)</option>
+            <option value="0">أعلى بكثير (0)</option>
+          </select>
+        </div>
+        <div>
+          <label>Forward P/E مقارنة بالحالي</label>
+          <select id="fpe">
+            <option value="2">أقل - توقعات أفضل (2)</option>
+            <option value="1">مساوٍ (1)</option>
+            <option value="0">أعلى (0)</option>
+          </select>
+        </div>
+        <div>
+          <label>عائد التوزيعات</label>
+          <select id="div">
+            <option value="2">مرتفع جداً > 7% (2)</option>
+            <option value="1">5-7% (1)</option>
+            <option value="0.5">4-5% (0.5)</option>
+            <option value="0">أقل من 4% (0)</option>
+          </select>
+        </div>
+        <div>
+          <label>P/B</label>
+          <select id="pb">
+            <option value="2">أقل من 3.5 (2)</option>
+            <option value="1">3.5 وأعلى (1)</option>
+            <option value="0">غير متوفر / لا ينطبق (0)</option>
+          </select>
+        </div>
+      </div>
+      <div class="note">الحد الأقصى العملي ~10 نقاط (يتم قصّ أي مجموع أعلى من 10).</div>
+    </div>
+
+    <div class="card">
+      <h2>📉 الطبقة 2: الزخم الفني</h2>
+      <div class="grid">
+        <div>
+          <label>RSI</label>
+          <select id="rsi">
+            <option value="3">أقل من 30 - تشبع بيعي (3)</option>
+            <option value="2">بين 30 و 55 - محايد (2)</option>
+            <option value="0">بين 55 و 70 - مائل للشراء (0)</option>
+            <option value="0">أعلى من 70 - تشبع شرائي (0)</option>
+          </select>
+        </div>
+        <div>
+          <label>موقع السعر من المتوسطات</label>
+          <select id="ma">
+            <option value="3">قريب من دعم / عند متوسط 50 (3)</option>
+            <option value="2">فوق متوسط 50 (2)</option>
+            <option value="1">فوق متوسط 200 (1)</option>
+            <option value="0">بعيد عن الدعم / في قمة (0)</option>
+          </select>
+        </div>
+      </div>
+      <div class="note">الحد الأقصى العملي لهذه الطبقة ~6 نقاط (وليس 10).</div>
+    </div>
+
+    <div class="card">
+      <h2>🗓️ الطبقة 3: الموسمية والسلوك</h2>
+      <div class="grid">
+        <div>
+          <label>الشهر الحالي</label>
+          <select id="month">
+            <option value="3">شهر ضغط بيعي تاريخي (يونيو، سبتمبر/أكتوبر) (3)</option>
+            <option value="0">شهر عادي / تفاؤلي (0)</option>
+          </select>
+        </div>
+        <div>
+          <label>حالة السوق</label>
+          <select id="market">
+            <option value="3">تصحيح حاد (3)</option>
+            <option value="1">مستقر / عادي (1)</option>
+            <option value="0">تفاؤل مفرط (0)</option>
+          </select>
+        </div>
+        <div>
+          <label>الانخفاض من القمة</label>
+          <select id="dd">
+            <option value="3">انخفض 15-20% (فرصة) (3)</option>
+            <option value="2">انخفض 10-15% (2)</option>
+            <option value="1">انخفض 5-10% (1)</option>
+            <option value="0">قريب من القمة (0)</option>
+          </select>
+        </div>
+      </div>
+      <div class="note">الحد الأقصى العملي ~9 نقاط.</div>
+    </div>
+  </div>
+
+  <button class="btn-calc" onclick="calculate()">🧮 احسب النتيجة والقرار</button>
+
+  <div id="result" class="result">
+    <div class="card">
+      <h2>📊 النتيجة النهائية</h2>
+      <div class="total-box">
+        <div class="total-score" id="totalScore">0.0</div>
+        <div class="total-label">من 10</div>
+      </div>
+      <div class="layer-row">
+        <span>الأساسي (40%)</span>
+        <div class="bar-wrap"><div class="bar" id="bar1"></div></div>
+        <span id="s1">0.0</span>
+      </div>
+      <div class="layer-row">
+        <span>الفني (30%)</span>
+        <div class="bar-wrap"><div class="bar" id="bar2"></div></div>
+        <span id="s2">0.0</span>
+      </div>
+      <div class="layer-row">
+        <span>الموسمي (30%)</span>
+        <div class="bar-wrap"><div class="bar" id="bar3"></div></div>
+        <span id="s3">0.0</span>
+      </div>
+      <div class="decision" id="decision">
+        <div id="decMain">-</div>
+        <div class="dec-sub" id="decSub"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    ⚠️ هذه الأداة تعليمية فقط ولا تُعتبر نصيحة استثمارية. الأداء السابق لا يضمن النتائج المستقبلية.
+  </div>
+</div>
+
+<script>
+let currentMode = 'quick';
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.getElementById('btnQuick').classList.toggle('active', mode === 'quick');
+  document.getElementById('btnDetail').classList.toggle('active', mode === 'detail');
+  document.getElementById('quickPanel').style.display = mode === 'quick' ? 'block' : 'none';
+  document.getElementById('detailPanel').style.display = mode === 'detail' ? 'block' : 'none';
+  document.getElementById('result').classList.remove('show');
+}
+
+function loadPreset(name) {
+  const presets = {
+    'COMI': { q1: 8.5, q2: 5.0, q3: 4.0 },
+    'TMGH': { q1: 6.0, q2: 3.0, q3: 4.0 },
+    'SWDY': { q1: 5.0, q2: 5.0, q3: 4.0 },
+    'ESRS': { q1: 2.0, q2: 5.0, q3: 4.0 }
+  };
+  const p = presets[name];
+  document.getElementById('q1').value = p.q1;
+  document.getElementById('q2').value = p.q2;
+  document.getElementById('q3').value = p.q3;
+  switchMode('quick');
+  calculate();
+}
+
+function calculate() {
+  let s1, s2, s3;
+
+  if (currentMode === 'quick') {
+    s1 = parseFloat(document.getElementById('q1').value) || 0;
+    s2 = parseFloat(document.getElementById('q2').value) || 0;
+    s3 = parseFloat(document.getElementById('q3').value) || 0;
+  } else {
+    // الطبقة الأساسية
+    s1 = ['peg', 'pe', 'fpe', 'div', 'pb'].reduce((sum, id) =>
+      sum + parseFloat(document.getElementById(id).value), 0);
+    if (s1 > 10) s1 = 10;
+
+    // الطبقة الفنية
+    s2 = ['rsi', 'ma'].reduce((sum, id) =>
+      sum + parseFloat(document.getElementById(id).value), 0);
+
+    // الطبقة الموسمية
+    s3 = ['month', 'market', 'dd'].reduce((sum, id) =>
+      sum + parseFloat(document.getElementById(id).value), 0);
+    if (s3 > 10) s3 = 10;
+  }
+
+  // الأوزان: 40% / 30% / 30%
+  const total = s1 * 0.4 + s2 * 0.3 + s3 * 0.3;
+
+  // تحديث الواجهة
+  document.getElementById('totalScore').textContent = total.toFixed(1);
+  document.getElementById('s1').textContent = s1.toFixed(1);
+  document.getElementById('s2').textContent = s2.toFixed(1);
+  document.getElementById('s3').textContent = s3.toFixed(1);
+
+  document.getElementById('bar1').style.width = Math.min(100, s1 * 10) + '%';
+  document.getElementById('bar2').style.width = Math.min(100, s2 * 10) + '%';
+  document.getElementById('bar3').style.width = Math.min(100, s3 * 10) + '%';
+
+  // القرار
+  const decEl = document.getElementById('decision');
+  const decMain = document.getElementById('decMain');
+  const decSub = document.getElementById('decSub');
+
+  let main, sub, cls;
+
+  if (total >= 7.0) {
+    main = '🟢 زيادة الوزن - شراء قوي';
+    sub = 'اجتمعت الظروف الثلاثة: تقييم جاذب + توقيت فني + موسمية مواتية. يمكن تكثيف الشراء.';
+    cls = 'dec-strong-buy';
+  } else if (total >= 4.0) {
+    main = '🔵 شراء عادي - استمر في DCA المعتاد';
+    sub = 'إشارة إيجابية معتدلة. لا تكثف، فقط الخطة المعتادة.';
+    cls = 'dec-buy';
+  } else if (total >= 3.0) {
+    main = '🟡 احتفاظ - توقف عن الشراء الإضافي';
+    sub = 'لا تضف مراكز جديدة الآن. احتفظ بما لديك وانتظر ظروفاً أفضل.';
+    cls = 'dec-hold';
+  } else if (total >= 2.0) {
+    main = '🟠 تخفيض الوزن';
+    sub = 'قلل من التعرض لهذا السهم تدريجياً.';
+    cls = 'dec-reduce';
+  } else {
+    main = '🔴 بيع - تصفية المركز';
+    sub = 'المؤشرات سلبية بشكل حاد. يُنصح بالخروج من المركز.';
+    cls = 'dec-sell';
+  }
+
+  decMain.textContent = main;
+  decSub.textContent = sub;
+  decEl.className = 'decision ' + cls;
+
+  document.getElementById('result').classList.add('show');
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+window.addEventListener('load', calculate);
+</script>
+</body>
+</html>
